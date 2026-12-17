@@ -1,0 +1,33 @@
+$ docker compose exec -T api printenv RATE_LIMIT_ENABLED
+false
+$ wrk -t12 -c500 -d60s http://localhost:8080/api/users
+Running 1m test @ http://localhost:8080/api/users
+  12 threads and 500 connections
+  Thread Stats   Avg      Stdev     Max   +/- Stdev
+    Latency    61.46ms   46.45ms   1.96s    99.18%
+    Req/Sec   665.17    106.04     1.51k    79.23%
+  475112 requests in 1.00m, 79.75MB read
+  Socket errors: connect 0, read 0, write 0, timeout 220
+Requests/sec:   7906.87
+Transfer/sec:      1.33MB
+
+GET /api/users
+[{"name":"Anna","email":"anna@example.com","id":1}]
+
+Выдержка из /metrics до теста
+audit_errors_total 0.0
+http_requests_total{endpoint="/api/users",method="POST",status="201"} 1.0
+http_requests_total{endpoint="/api/users",method="GET",status="200"} 20.0
+http_request_duration_seconds_count{endpoint="/api/users",method="POST"} 1.0
+http_request_duration_seconds_sum{endpoint="/api/users",method="POST"} 0.0009008449851535261
+http_request_duration_seconds_count{endpoint="/api/users",method="GET"} 20.0
+http_request_duration_seconds_sum{endpoint="/api/users",method="GET"} 0.003513019997626543
+
+Выдержка из /metrics после теста
+audit_errors_total 0.0
+http_requests_total{endpoint="/api/users",method="POST",status="201"} 1.0
+http_requests_total{endpoint="/api/users",method="GET",status="200"} 475622.0
+http_request_duration_seconds_count{endpoint="/api/users",method="POST"} 1.0
+http_request_duration_seconds_sum{endpoint="/api/users",method="POST"} 0.0009008449851535261
+http_request_duration_seconds_count{endpoint="/api/users",method="GET"} 475622.0
+http_request_duration_seconds_sum{endpoint="/api/users",method="GET"} 26.619594248593785
