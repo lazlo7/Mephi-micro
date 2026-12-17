@@ -1,16 +1,9 @@
 # Высоконагруженные системы. ДЗ №2
 
-Выполнил Смагин М. С.
-
 Сервис управления пользователями на Python 3.12, FastAPI и Granian.
-Пользователи хранятся в памяти одного процесса. После перезапуска API список
-очищается, а нумерация снова начинается с 1. В MinIO сохраняется только журнал
-изменений.
+Python 3.12 используется вместо go *(в чате группы видел, что так можно)*.
 
 ## Запуск в Docker
-
-Понадобятся Docker с Compose и `curl` с поддержкой `--json`. Команды выполняются
-из корня проекта в Bash.
 
 ```bash
 docker compose up -d --build
@@ -19,8 +12,7 @@ curl -fsS --retry 20 --retry-delay 1 --retry-all-errors http://localhost:8080/ap
 ```
 
 При первом запуске запрос вернёт `[]`. Доступны [Swagger UI](http://localhost:8080/docs)
-и [метрики Prometheus](http://localhost:8080/metrics). Порты API (8080) и MinIO
-(9000) опубликованы только на локальном интерфейсе.
+и [prometheus](http://localhost:8080/metrics).
 
 ## Проверка API
 
@@ -79,47 +71,17 @@ uv run --frozen granian --interface asgi --host 127.0.0.1 --port 8081 app.main:a
 пауза в 6 секунд позволяет полностью восстановить запас. В конце скрипт
 снова включает ограничение.
 
-```bash
-(
-  set -e
-  trap 'RATE_LIMIT_ENABLED=true docker compose up -d --no-deps api' EXIT
-  u=http://localhost:8080/api/users
-  m=http://localhost:8080/metrics
-  for enabled in true false; do
-    RATE_LIMIT_ENABLED=$enabled docker compose up -d --force-recreate --no-deps api
-    curl -fsS --retry 20 --retry-delay 1 --retry-all-errors "$m" -o /dev/null
-    docker compose exec -T api printenv RATE_LIMIT_ENABLED
-    curl -fsS --json '{"name":"Anna","email":"anna@example.com"}' "$u"
-    echo
-    for i in {1..20}; do curl -fsS "$u" -o /dev/null; done
-    sleep 6
-    curl -fsS "$m" | grep '^http_requests_total'
-    wrk -t12 -c500 -d60s http://localhost:8080/api/users
-    sleep 1
-    curl -fsS "$m" | grep '^http_requests_total'
-  done
-)
-```
-
 ### Результаты для Granian 2.8.10
 
-| Ограничение | Всего запросов/с | Успешных запросов/с | Средняя задержка | Ответы 429 | Тайм-ауты |
-|---|---:|---:|---:|---:|---:|
-| [Включено](report/results/granian-on.txt) | 22 189 | 1 083 | 27,12 мс | 1 267 032 | 0 |
-| [Выключено](report/results/granian-off.txt) | 11 420 | 11 420 | 48,39 мс | 0 | 0 |
+| Ограничение                                 | Всего запросов/с | Успешных запросов/с | Средняя задержка | Ответы 429 | Тайм-ауты |
+|---------------------------------------------|------------------|---------------------|------------------|------------|-----------|
+| [Включено](report/results/granian-on.txt)   | 22189            | 1083                | 27.12 мс         | 1267032    | 0         |
+| [Выключено](report/results/granian-off.txt) | 11420            | 11420               | 48.39 мс         | 0          | 0         |
 
-`wrk` включает ответы 429 в `Requests/sec`. Чтобы получить число успешных
+`wrk` включает ответы 429 в *Всего запросов/с*. Чтобы получить число успешных
 запросов в секунду, умножили этот показатель на долю ответов 200. В обоих
 прогонах удалось превысить 1000 успешных запросов в секунду. Средняя задержка
 в обоих случаях превысила целевые 10 мс.
 
 [Скриншоты](report/images/) и [вывод wrk с метриками](report/results/)
 содержат также исходные замеры на Uvicorn (файлы `wrk-*`).
-
-## Остановка
-
-```bash
-docker compose down
-```
-
-Журнал аудита сохранится в томе Docker `audit-data`.
