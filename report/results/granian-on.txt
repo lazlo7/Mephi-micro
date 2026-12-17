@@ -1,0 +1,36 @@
+$ docker compose exec -T api .venv/bin/granian --version
+granian 2.8.10
+$ docker compose exec -T api printenv RATE_LIMIT_ENABLED
+true
+$ wrk -t12 -c500 -d60s http://localhost:8080/api/users
+Running 1m test @ http://localhost:8080/api/users
+  12 threads and 500 connections
+  Thread Stats   Avg      Stdev     Max   +/- Stdev
+    Latency    27.12ms   57.35ms   1.19s    98.92%
+    Req/Sec     1.86k   195.86     2.10k    96.50%
+  1332027 requests in 1.00m, 216.33MB read
+  Non-2xx or 3xx responses: 1267032
+Requests/sec:  22189.05
+Transfer/sec:      3.60MB
+
+GET /api/users
+[{"name":"Anna","email":"anna@example.com","id":1}]
+
+Выдержка из /metrics до теста
+audit_errors_total 0.0
+http_requests_total{endpoint="/api/users",method="POST",status="201"} 1.0
+http_requests_total{endpoint="/api/users",method="GET",status="200"} 20.0
+http_request_duration_seconds_count{endpoint="/api/users",method="POST"} 1.0
+http_request_duration_seconds_sum{endpoint="/api/users",method="POST"} 0.0009948849910870194
+http_request_duration_seconds_count{endpoint="/api/users",method="GET"} 20.0
+http_request_duration_seconds_sum{endpoint="/api/users",method="GET"} 0.003603489021770656
+
+Выдержка из /metrics после теста
+audit_errors_total 0.0
+http_requests_total{endpoint="/api/users",method="POST",status="201"} 1.0
+http_requests_total{endpoint="/api/users",method="GET",status="200"} 65036.0
+http_requests_total{endpoint="/api/users",method="GET",status="429"} 1.267496e+06
+http_request_duration_seconds_count{endpoint="/api/users",method="POST"} 1.0
+http_request_duration_seconds_sum{endpoint="/api/users",method="POST"} 0.0009948849910870194
+http_request_duration_seconds_count{endpoint="/api/users",method="GET"} 1.332532e+06
+http_request_duration_seconds_sum{endpoint="/api/users",method="GET"} 22.807697581825778

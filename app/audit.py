@@ -8,7 +8,8 @@ from uuid import uuid4
 from minio import Minio
 from prometheus_client import Counter
 
-logger = logging.getLogger("uvicorn.error")
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 audit_errors = Counter("audit_errors_total", "Failed writes to MinIO")
 storage = Minio(
     os.getenv("MINIO_ENDPOINT", "127.0.0.1:9000"),
